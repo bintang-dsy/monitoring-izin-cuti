@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring Izin dan Cuti PPNPN</title>
+
+<!-- Excel -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+
+body{
+font-family:'Segoe UI',sans-serif;
+background:#f4f6f9;
+margin:0;
+padding:20px;
+}
+
+.container{
+max-width:1300px;
+margin:auto;
+}
+
+h1{
+text-align:center;
+margin-bottom:20px;
+color:#333;
+}
+
+.card,
+.box{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 2px 8px rgba(0,0,0,.1);
+margin-bottom:20px;
+}
+
+.rekap{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:15px;
+margin-bottom:20px;
+}
+
+.box{
+text-align:center;
+font-size:18px;
+}
+
+.box b{
+font-size:24px;
+}
+
+.form-grid{
+display:grid;
+grid-template-columns:repeat(5,1fr);
+gap:15px;
+}
+
+.form-grid div{
+display:flex;
+flex-direction:column;
+}
+
+.form-grid label{
+margin-bottom:5px;
+font-size:14px;
+font-weight:600;
+color:#333;
+}
+
+input,
+select{
+padding:10px;
+border:1px solid #ccc;
+border-radius:6px;
+width:100%;
+box-sizing:border-box;
+}
+
+button{
+padding:10px 14px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+color:white;
+margin-right:5px;
+}
+
+.btn-tambah{
+background:#0d6efd;
+}
+
+.btn-edit{
+background:#ffc107;
+color:black;
+}
+
+.btn-hapus{
+background:#dc3545;
+}
+
+.btn-export{
+background:#198754;
+}
+
+.btn-pdf{
+background:#6f42c1;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+background:white;
+}
+
+th,
+td{
+border:1px solid #ddd;
+padding:10px;
+text-align:center;
+}
+
+th{
+background:#0d6efd;
+color:white;
+}
+
+.status-izin{
+color:#0d6efd;
+font-weight:bold;
+}
+
+.status-cuti{
+color:#198754;
+font-weight:bold;
+}
+
+.action-btn{
+display:flex;
+justify-content:center;
+gap:5px;
+}
+
+@media(max-width:1000px){
+
+.form-grid{
+grid-template-columns:1fr;
+}
+
+.rekap{
+grid-template-columns:1fr;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>MONITORING IZIN DAN CUTI PPNPN</h1>
+
+<div class="rekap">
+
+<div class="box">
+Total Data
+<br>
+<b id="totalData">0</b>
+</div>
+
+<div class="box">
+Total Izin
+<br>
+<b id="totalIzin">0</b>
+</div>
+
+<div class="box">
+Total Cuti
+<br>
+<b id="totalCuti">0</b>
+</div>
+
+</div>
+
+<div class="card">
+
+<div class="form-grid">
+
+<div>
+<label>Nama Pegawai</label>
+<select id="nama">
+<option value="">Pilih Nama Pegawai</option>
+<option>Afrina</option>
+<option>Agus Sanyoto</option>
+<option>Hasmuridin</option>
+<option>Okto Winarno</option>
+<option>Marjoko</option>
+<option>Muhammad Ardiansyah</option>
+<option>Ramlan</option>
+<option>Septa Heriansyah</option>
+</select>
+</div>
+
+<div>
+<label>Tanggal Mulai</label>
+<input type="date" id="tanggalMulai">
+</div>
+
+<div>
+<label>Tanggal Selesai</label>
+<input type="date" id="tanggalSelesai">
+</div>
+
+<div>
+<label>Status</label>
+<select id="status" onchange="ubahAlasan()">
+<option value="">Pilih Status</option>
+<option>Izin</option>
+<option>Cuti</option>
+</select>
+</div>
+
+<div>
+<label>Alasan</label>
+<select id="alasan">
+<option value="">Pilih Alasan</option>
+</select>
+</div>
+
+</div>
+
+<br>
+
+<button
+class="btn-tambah"
+id="btnSimpan"
+onclick="simpanData()">
+Tambah Data
+</button>
+
+</div>
+
+<div class="card">
+
+<label><b>Filter Bulan</b></label>
+<br><br>
+
+<input
+type="month"
+id="filterBulan"
+onchange="filterData()">
+
+<button
+class="btn-export"
+onclick="exportExcel()">
+Export Excel
+</button>
+
+<button
+class="btn-pdf"
+onclick="downloadPDF()">
+Download PDF
+</button>
+
+<table id="tabelAbsen">
+
+<thead>
+
+<tr>
+<th>No</th>
+<th>Nama</th>
+<th>Periode</th>
+<th>Jumlah Hari</th>
+<th>Status</th>
+<th>Alasan</th>
+<th>Aksi</th>
+</tr>
+
+</thead>
+
+<tbody>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+let dataAbsen =
+JSON.parse(
+localStorage.getItem("dataAbsen")
+) || [];
+
+let editIndex = -1;
+
+function ubahAlasan(){
+
+let status =
+document.getElementById("status").value;
+
+let alasan =
+document.getElementById("alasan");
+
+alasan.innerHTML =
+'<option value="">Pilih Alasan</option>';
+
+if(status==="Izin"){
+
+alasan.innerHTML +=
+'<option>Sakit</option>';
+
+alasan.innerHTML +=
+'<option>Acara Keluarga</option>';
+
+alasan.innerHTML +=
+'<option>Mengurus Dokumen</option>';
+
+}
+
+if(status==="Cuti"){
+
+alasan.innerHTML +=
+'<option>Acara Keluarga</option>';
+
+alasan.innerHTML +=
+'<option>Wisata/Liburan</option>';
+
+}
+
+}
+
+function hitungHari(mulai,selesai){
+
+const t1 = new Date(mulai);
+const t2 = new Date(selesai);
+
+return Math.ceil(
+(t2 - t1) /
+(1000*60*60*24)
+)+1;
+
+}
+
+function simpanData(){
+
+let nama =
+document.getElementById("nama").value;
+
+let tanggalMulai =
+document.getElementById("tanggalMulai").value;
+
+let tanggalSelesai =
+document.getElementById("tanggalSelesai").value;
+
+let status =
+document.getElementById("status").value;
+
+let alasan =
+document.getElementById("alasan").value;
+
+if(
+!nama ||
+!tanggalMulai ||
+!tanggalSelesai ||
+!status ||
+!alasan
+){
+alert("Lengkapi data terlebih dahulu!");
+return;
+}
+
+if(tanggalMulai > tanggalSelesai){
+alert("Tanggal selesai tidak boleh lebih kecil dari tanggal mulai");
+return;
+}
+
+let obj = {
+
+nama,
+tanggalMulai,
+tanggalSelesai,
+jumlahHari:
+hitungHari(
+tanggalMulai,
+tanggalSelesai
+),
+status,
+alasan
+
+};
+
+if(editIndex === -1){
+
+dataAbsen.push(obj);
+
+}else{
+
+dataAbsen[editIndex] = obj;
+
+editIndex = -1;
+
+document
+.getElementById("btnSimpan")
+.innerText = "Tambah Data";
+
+}
+
+bersihkan();
+
+renderTable();
+
+}
+
+function renderTable(){
+
+let tbody =
+document.querySelector(
+"#tabelAbsen tbody"
+);
+
+tbody.innerHTML = "";
+
+dataAbsen.forEach((d,i)=>{
+
+let warna =
+d.status==="Izin"
+?
+"status-izin"
+:
+"status-cuti";
+
+tbody.innerHTML += `
+
+<tr>
+
+<td>${i+1}</td>
+
+<td>${d.nama}</td>
+
+<td>
+${d.tanggalMulai}
+<br>
+s/d
+<br>
+${d.tanggalSelesai}
+</td>
+
+<td>
+${d.jumlahHari} Hari
+</td>
+
+<td class="${warna}">
+${d.status}
+</td>
+
+<td>
+${d.alasan}
+</td>
+
+<td>
+
+<div class="action-btn">
+
+<button
+class="btn-edit"
+onclick="editData(${i})">
+Edit
+</button>
+
+<button
+class="btn-hapus"
+onclick="hapusData(${i})">
+Hapus
+</button>
+
+</div>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+updateRekap();
+
+filterData();
+
+localStorage.setItem(
+"dataAbsen",
+JSON.stringify(dataAbsen)
+);
+
+}
+
+function editData(i){
+
+let d = dataAbsen[i];
+
+document.getElementById("nama").value =
+d.nama;
+
+document.getElementById("tanggalMulai").value =
+d.tanggalMulai;
+
+document.getElementById("tanggalSelesai").value =
+d.tanggalSelesai;
+
+document.getElementById("status").value =
+d.status;
+
+ubahAlasan();
+
+document.getElementById("alasan").value =
+d.alasan;
+
+editIndex = i;
+
+document
+.getElementById("btnSimpan")
+.innerText = "Update Data";
+
+window.scrollTo({
+top:0,
+behavior:"smooth"
+});
+
+}
+
+function hapusData(i){
+
+if(confirm("Yakin ingin menghapus data ini?")){
+
+dataAbsen.splice(i,1);
+
+renderTable();
+
+}
+
+}
+
+function updateRekap(){
+
+document.getElementById(
+"totalData"
+).innerText =
+dataAbsen.length;
+
+document.getElementById(
+"totalIzin"
+).innerText =
+dataAbsen.filter(
+x=>x.status==="Izin"
+).length;
+
+document.getElementById(
+"totalCuti"
+).innerText =
+dataAbsen.filter(
+x=>x.status==="Cuti"
+).length;
+
+}
+
+function filterData(){
+
+let bulan =
+document.getElementById(
+"filterBulan"
+).value;
+
+document
+.querySelectorAll(
+"#tabelAbsen tbody tr"
+)
+.forEach(row=>{
+
+let periode =
+row.cells[2].innerText;
+
+if(
+bulan==="" ||
+periode.includes(bulan)
+){
+
+row.style.display="";
+
+}else{
+
+row.style.display="none";
+
+}
+
+});
+
+}
+
+function exportExcel(){
+
+let wb =
+XLSX.utils.table_to_book(
+document.getElementById(
+"tabelAbsen"
+),
+{
+sheet:"Monitoring"
+}
+);
+
+XLSX.writeFile(
+wb,
+"Monitoring_Izin_Cuti.xlsx"
+);
+
+}
+
+async function downloadPDF(){
+
+const { jsPDF } =
+window.jspdf;
+
+const doc =
+new jsPDF(
+"l",
+"mm",
+"a4"
+);
+
+doc.setFontSize(16);
+
+doc.text(
+"MONITORING IZIN DAN CUTI PPNPN",
+148,
+15,
+{
+align:"center"
+}
+);
+
+let rows=[];
+
+dataAbsen.forEach((d,i)=>{
+
+rows.push([
+
+i+1,
+d.nama,
+d.tanggalMulai +
+" s/d " +
+d.tanggalSelesai,
+d.jumlahHari +
+" Hari",
+d.status,
+d.alasan
+
+]);
+
+});
+
+doc.autoTable({
+
+startY:25,
+
+head:[[
+"No",
+"Nama",
+"Periode",
+"Jumlah Hari",
+"Status",
+"Alasan"
+]],
+
+body:rows,
+
+theme:"grid"
+
+});
+
+const tanggalCetak =
+new Date()
+.toLocaleDateString(
+"id-ID",
+{
+day:"numeric",
+month:"long",
+year:"numeric"
+}
+);
+
+let y =
+doc.lastAutoTable.finalY + 20;
+
+doc.text(
+"Lubuklinggau, " +
+tanggalCetak,
+20,
+y
+);
+
+doc.text(
+"Lubuklinggau, " +
+tanggalCetak,
+220,
+y
+);
+
+doc.text(
+"Mengetahui,",
+20,
+y+8
+);
+
+doc.text(
+"Pengelola Monitoring,",
+220,
+y+8
+);
+
+doc.text(
+"Nanda Aulia",
+20,
+y+40
+);
+
+doc.text(
+"Wahyudiono",
+220,
+y+40
+);
+
+doc.save(
+"Monitoring_Izin_Cuti.pdf"
+);
+
+}
+
+function bersihkan(){
+
+document.getElementById(
+"nama"
+).value="";
+
+document.getElementById(
+"tanggalMulai"
+).value="";
+
+document.getElementById(
+"tanggalSelesai"
+).value="";
+
+document.getElementById(
+"status"
+).value="";
+
+document.getElementById(
+"alasan"
+).innerHTML=
+'<option value="">Pilih Alasan</option>';
+
+}
+
+renderTable();
+
+</script>
+
+</body>
+</html>
